@@ -78,7 +78,7 @@ export default function Home() {
 
   const loadState = useCallback(async () => { const generation = syncGeneration.current; const response = await fetch('/api/state', { cache: 'no-store' }); if (!response.ok) { if (response.status === 401) { setSession(null); setGate('login'); } return false; } const data = await response.json() as StateResponse; if (generation !== syncGeneration.current || mutationsInFlight.current > 0) return true; setGuests(data.guests); setEvent(data.event); setSession(data.session); setGate('open'); return true; }, []);
   useEffect(() => { (async () => { try { const setup = await (await fetch('/api/setup')).json() as SetupResponse; if (setup.needsSetup) { setGate('setup'); return; } const sessionData = await (await fetch('/api/session')).json() as SessionResponse; if (sessionData.session && sessionData.session.staff !== 'Team member') await loadState(); else setGate('login'); } catch { setGate('login'); } })(); }, [loadState]);
-  useEffect(() => { if (gate !== 'open') return; const timer = window.setInterval(loadState, 5000); return () => window.clearInterval(timer); }, [gate, loadState]);
+  useEffect(() => { if (gate !== 'open') return; const poll = () => { if (!document.hidden) void loadState().catch(() => {}); }; const timer = window.setInterval(poll, 5000); document.addEventListener('visibilitychange', poll); return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', poll); }; }, [gate, loadState]);
 
   const guestTypes = useMemo(() => Array.from(new Set(guests.map((guest) => guest.type.trim()).filter(Boolean))), [guests]);
   const filters = useMemo(() => ['All', ...guestTypes], [guestTypes]);

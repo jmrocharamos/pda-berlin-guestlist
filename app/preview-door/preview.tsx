@@ -75,8 +75,11 @@ export default function DoorPreview({ live }: { live?: { session: LiveSession; t
     if (!enabled) return;
     let active = true;
     const refresh = () => { if (!saving.current) void refreshLive().then(() => { if (active) setLiveError(''); }).catch(error => { if (active) setLiveError(error.message); }); };
-    refresh(); const timer = window.setInterval(refresh, 5000);
-    return () => { active = false; generation.current++; window.clearInterval(timer); };
+    // Skip polls while the screen is hidden or locked, and catch up as soon as it is visible again.
+    const poll = () => { if (!document.hidden) refresh(); };
+    refresh(); const timer = window.setInterval(poll, 5000);
+    document.addEventListener('visibilitychange', poll);
+    return () => { active = false; generation.current++; window.clearInterval(timer); document.removeEventListener('visibilitychange', poll); };
   }, [enabled, refreshLive]);
   useEffect(() => { if (live) { setRole(staffRoles[live.session.role as StaffRole]?.label as DoorRole); setStaff(live.session.staff || 'Team member'); } }, [live?.session.role, live?.session.staff]);
   async function saveLive(endpoint: string, body: object, optimistic?: () => void) {
