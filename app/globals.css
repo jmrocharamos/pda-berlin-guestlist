@@ -90,3 +90,8 @@ button:disabled { opacity:.4; cursor:not-allowed; }
   .control-strip>.metric:not(.capacity-metric){order:2}
   .capacity-metric>strong{font-size:42px}
 }
+/* Offline warning: shown on every staff screen while the phone has no working connection. */
+.offline-banner { position:fixed; top:0; left:0; right:0; z-index:1000; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; padding:12px 16px; background:#b3261e; color:#fff; font-size:15px; line-height:1.35; box-shadow:0 4px 18px #0007; }
+.offline-banner strong { font-size:16px; letter-spacing:.02em; }
+.app-shell.is-offline { padding-top:72px; }
+.is-offline .dp-guest-list button, .is-offline .dp-sheet .dp-primary, .is-offline .dp-sheet .dp-danger, .is-offline .dp-note-button, .is-offline .counter-actions button { opacity:.4; cursor:not-allowed; }

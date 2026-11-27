@@ -6,6 +6,7 @@ import { admissionCount, applyDoorAction, doorRoles, personState, sampleParties,
 import { staffRoles, type StaffRole } from '../../lib/staff-roles';
 import { prepareDoorPhoto } from '../../lib/door-photo';
 import { canArchiveBan, changeBanArchive } from '../../lib/ban-archive';
+import { isNetworkError, isOffline, LOST_SAVE_MESSAGE, OFFLINE_SAVE_MESSAGE, reportConnection } from '../../lib/connection';
 
 const themeOptions = [['afterdark', 'After Dark'], ['basement', 'Pink Basement'], ['velvet', 'Violet Velvet'], ['daylight', 'Pink Daylight']];
 const titles: Record<DoorAction, string> = { check: 'Checked in', refuse: 'Entry refused', reverse: 'Refusal reversed · admitted', note: 'Note added' };
@@ -64,7 +65,10 @@ export default function DoorPreview({ live }: { live?: { session: LiveSession; t
   const enabled = Boolean(live);
   const refreshLive = useCallback(async () => {
     const ticket = ++generation.current;
-    const response = await fetch('/api/door', { cache: 'no-store' });
+    let response: Response;
+    try { response = await fetch('/api/door', { cache: 'no-store', signal: AbortSignal.timeout(8000) }); }
+    catch (error) { if (isNetworkError(error)) reportConnection(false); throw error; }
+    reportConnection(true);
     if (!response.ok) throw new Error(response.status === 401 ? 'Your session expired. Please sign out and sign in again.' : 'Could not refresh. Check your connection.');
     const data = await response.json() as { parties: Party[]; bans: BanRecord[]; event: { inside: number } };
     if (saving.current || ticket !== generation.current) return;
@@ -74,22 +78,26 @@ export default function DoorPreview({ live }: { live?: { session: LiveSession; t
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    const refresh = () => { if (!saving.current) void refreshLive().then(() => { if (active) setLiveError(''); }).catch(error => { if (active) setLiveError(error.message); }); };
+    const refresh = () => { if (!saving.current) void refreshLive().then(() => { if (active) setLiveError(''); }).catch(error => { if (active) setLiveError(isOffline() ? '' : error.message); }); };
     // Skip polls while the screen is hidden or locked, and catch up as soon as it is visible again.
     const poll = () => { if (!document.hidden) refresh(); };
     refresh(); const timer = window.setInterval(poll, 5000);
-    document.addEventListener('visibilitychange', poll);
-    return () => { active = false; generation.current++; window.clearInterval(timer); document.removeEventListener('visibilitychange', poll); };
+    document.addEventListener('visibilitychange', poll); window.addEventListener('online', poll);
+    return () => { active = false; generation.current++; window.clearInterval(timer); document.removeEventListener('visibilitychange', poll); window.removeEventListener('online', poll); };
   }, [enabled, refreshLive]);
   useEffect(() => { if (live) { setRole(staffRoles[live.session.role as StaffRole]?.label as DoorRole); setStaff(live.session.staff || 'Team member'); } }, [live?.session.role, live?.session.staff]);
   async function saveLive(endpoint: string, body: object, optimistic?: () => void) {
     if (saving.current) return false;
+    if (isOffline()) { setLiveError(OFFLINE_SAVE_MESSAGE); return false; }
     saving.current = true; generation.current++; setLiveBusy(true); setLiveError('');
     const previous = parties;
     optimistic?.();
     let ok = false;
     try {
-      const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      let response: Response;
+      try { response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) }); }
+      catch (error) { if (isNetworkError(error)) { reportConnection(false); throw new Error(LOST_SAVE_MESSAGE); } throw error; }
+      reportConnection(true);
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || 'Could not save. Please try again.');
       ok = true; notify('Saved');
@@ -98,7 +106,7 @@ export default function DoorPreview({ live }: { live?: { session: LiveSession; t
       setLiveError(error instanceof Error ? error.message : 'Connection interrupted. Refresh before trying again.');
     } finally {
       saving.current = false; generation.current++; setLiveBusy(false);
-      await refreshLive().catch(() => setLiveError('Could not confirm the latest state. Please refresh before trying again.'));
+      await refreshLive().catch(() => { if (!isOffline()) setLiveError('Could not confirm the latest state. Please refresh before trying again.'); });
       void live?.onChange();
     }
     return ok;
