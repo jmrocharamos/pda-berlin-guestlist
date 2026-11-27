@@ -11,3 +11,14 @@ test('pasted names become guests in one selected group and keep plus allocations
     { name: 'Rosario + 1', type: 'Friends', allocation: 2 },
   ]);
 });
+
+test('pasted names can be separated by commas, new lines, or both', () => {
+  const guests = guestsFromLines('Ana, Maria ,Rosario + 1\nLuis,\n, Sofia', 'Friends');
+  assert.deepEqual(guests.map(({ name, allocation }) => ({ name, allocation })), [
+    { name: 'Ana', allocation: 1 },
+    { name: 'Maria', allocation: 1 },
+    { name: 'Rosario + 1', allocation: 2 },
+    { name: 'Luis', allocation: 1 },
+    { name: 'Sofia', allocation: 1 },
+  ]);
+});

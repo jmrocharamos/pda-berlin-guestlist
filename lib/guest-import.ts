@@ -24,10 +24,15 @@ export function guestFromLine(line: string, type: string): ImportedGuest | null 
   };
 }
 
-export function guestsFromLines(text: string, type: string): ImportedGuest[] {
-  return text.split(/\r?\n/)
+// Pasted names may be separated by new lines, commas, or both.
+export function splitGuestNames(text: string): string[] {
+  return text.split(/\r?\n|,/)
     .map((line) => line.trim().replace(/^[-•*]\s*/, ''))
-    .filter(Boolean)
+    .filter(Boolean);
+}
+
+export function guestsFromLines(text: string, type: string): ImportedGuest[] {
+  return splitGuestNames(text)
     .map((line) => guestFromLine(line, type))
     .filter(Boolean) as ImportedGuest[];
 }
