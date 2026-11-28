@@ -1,5 +1,5 @@
 // Shared pure, replayable rules for the live door workflow and isolated preview.
-export const doorRoles = ['Downstairs (Queue)', 'Picker', 'Kasse', 'Awareness', 'Club Manager', 'Manager', 'Admin'] as const;
+export const doorRoles = ['Downstairs (Security)', 'Picker', 'Kasse', 'Garderobe', 'Awareness', 'Club Manager', 'Stage Manager', 'Admin'] as const;
 export type DoorRole = typeof doorRoles[number];
 export type DoorAction = 'check' | 'refuse' | 'reverse' | 'note';
 export type DoorEvent = { id: string; personId: string; action: DoorAction; role: DoorRole; staff: string; note: string; at: string; undoneBy?: { staff: string; role: DoorRole; at: string } };

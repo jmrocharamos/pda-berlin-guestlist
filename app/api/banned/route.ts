@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   let body;
   try { body = JSON.parse(raw); if (!body || typeof body !== 'object') throw new Error(); } catch { return json({ error: 'Invalid record' }, 400); }
   if (body.action === 'archive' || body.action === 'restore' || body.action === 'delete') {
-    if (!canArchiveBan(session.role)) return json({ error: 'Only Admin and Manager can manage archived records.' }, 403);
+    if (!canArchiveBan(session.role)) return json({ error: 'Only Admin and Stage Manager can manage archived records.' }, 403);
     if (typeof body.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.id) || !Number.isSafeInteger(body.version) || body.version < 0) return json({ error: 'Invalid record' }, 400);
     const db = await ensureDatabase();
     const existing = await db.prepare('SELECT record, version FROM door_bans WHERE id = ?').bind(body.id).first<{ record: BanRecord; version: number }>();
@@ -33,8 +33,8 @@ export async function POST(request: Request) {
     return json({ ok: true });
   }
   if (body.action === 'edit-note' || body.action === 'delete-note') {
-    // Only Admin and Manager may change or remove notes; every change is recorded on the note.
-    if (!canArchiveBan(session.role)) return json({ error: 'Only Admin and Manager can edit or delete notes.' }, 403);
+    // Only Admin and Stage Manager may change or remove notes; every change is recorded on the note.
+    if (!canArchiveBan(session.role)) return json({ error: 'Only Admin and Stage Manager can edit or delete notes.' }, 403);
     if (typeof body.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.id) || !Number.isSafeInteger(body.version) || body.version < 0 || !Number.isSafeInteger(body.noteIndex) || body.noteIndex < 0) return json({ error: 'Invalid note' }, 400);
     const text = typeof body.text === 'string' ? body.text.trim() : '';
     if (body.action === 'edit-note' && (!text || text.length > 2000)) return json({ error: 'Enter a note of up to 2,000 characters.' }, 400);
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   const existing = await db.prepare('SELECT record, version FROM door_bans WHERE id = ?').bind(id).first<{ record: BanRecord; version: number }>();
   if (body.id && !existing) return json({ error: 'Record no longer exists.' }, 404);
   if (existing && !body.id) return json({ ok: true });
-  if (existing?.record.archived) return json({ error: 'This record is archived. An Admin or Manager must restore it before editing.' }, 409);
+  if (existing?.record.archived) return json({ error: 'This record is archived. An Admin or Stage Manager must restore it before editing.' }, 409);
   if (existing && body.version !== existing.version) return json({ error: 'Someone updated this record. Close it and reopen before saving.' }, 409);
   const additions: { id: string; jpeg: string }[] = [];
   const photos: string[] = [];

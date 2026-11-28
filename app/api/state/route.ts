@@ -40,8 +40,8 @@ export async function POST(request: Request) { const session = await getSession(
     return json({ added: name, type: guestType });
   }
   if (body.action === 'delete-guest') {
-    // Admin and Manager (who can add guests) may also remove a single guest.
-    if (!session.permissions.includes('import')) return json({ error: 'Only Admin and Manager can remove guests.' }, 403);
+    // Admin and Stage Manager (who can add guests) may also remove a single guest.
+    if (!session.permissions.includes('import')) return json({ error: 'Only Admin and Stage Manager can remove guests.' }, 403);
     if (!Number.isSafeInteger(body.id) || Number(body.id) < 1) return json({ error: 'Choose a guest to remove' }, 400);
     const removed = await db.prepare('DELETE FROM guests WHERE id = ? RETURNING name, guest_type').bind(body.id).first<{ name: string; guest_type: string }>();
     if (!removed) return json({ error: 'This guest is no longer on the list.' }, 404);

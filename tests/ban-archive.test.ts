@@ -17,7 +17,7 @@ test('permanent deletion requires both an authorised role and an archived record
 
 test('archive and restore preserve photos, notes and an attributed history', () => {
   const record = { id: 'sample', name: 'Test person', photos: ['private-photo'], notes: [], staff: 'A', role: 'Admin' as const, at: 'before' };
-  const actor = { staff: 'B', role: 'Manager' as const, at: 'now' };
+  const actor = { staff: 'B', role: 'Stage Manager' as const, at: 'now' };
   const archived = changeBanArchive(record, 'archive', actor);
   assert.equal(archived.archived, true);
   assert.deepEqual(archived.photos, record.photos);

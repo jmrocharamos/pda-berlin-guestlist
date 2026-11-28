@@ -5,7 +5,7 @@ import { admissionCount, applyDoorAction, personState, sampleParties, sortPartie
 import type { DoorAction, DoorEvent, DoorRole, Person } from '../lib/door-preview';
 
 let serial = 0;
-function event(person: Person, action: DoorAction, role: DoorRole = 'Downstairs (Queue)'): DoorEvent {
+function event(person: Person, action: DoorAction, role: DoorRole = 'Downstairs (Security)'): DoorEvent {
   return { id: String(++serial), personId: person.id, action, role, staff: `Test ${role}`, note: 'Test note retained in history', at: new Date().toISOString() };
 }
 const author = { role: 'Admin' as DoorRole, staff: 'Test admin', at: new Date().toISOString() };
@@ -16,9 +16,9 @@ test('first check counts once across every role, duplicate taps are ignored', ()
     person = applyDoorAction(person, event(person, 'check', role));
     assert.equal(personState(person).status, 'inside');
   }
-  assert.equal(personState(person).checks.length, 7);
+  assert.equal(personState(person).checks.length, doorRoles.length);
   const duplicate = applyDoorAction(person, event(person, 'check', 'Kasse'));
-  assert.equal(duplicate.events.length, 7);
+  assert.equal(duplicate.events.length, doorRoles.length);
 });
 
 test('refusal blocks routine checks, reversal counts once, and undo restores refusal', () => {
