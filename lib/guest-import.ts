@@ -6,6 +6,17 @@ export type ImportedGuest = {
   note?: string;
 };
 
+// A guest's subgroup is the DJ or staff member they were added under (stored as the host).
+// "PDA" and "Door" are the defaults and mean the guest has no subgroup.
+export function subgroupOf(host?: string | null) {
+  const value = (host ?? '').trim();
+  return !value || /^(pda|door)$/i.test(value) ? '' : value;
+}
+
+export function subgroupsIn(hosts: Array<string | null | undefined>) {
+  return Array.from(new Set(hosts.map(subgroupOf).filter(Boolean))).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+}
+
 export function allocationFor(name: string) {
   const match = name.match(/\+\s*(\d+)/);
   return 1 + (match ? Number(match[1]) : 0);

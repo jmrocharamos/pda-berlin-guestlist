@@ -22,3 +22,13 @@ test('pasted names can be separated by commas, new lines, or both', () => {
     { name: 'Sofia', allocation: 1 },
   ]);
 });
+
+test('subgroups come from the host, ignoring the PDA and Door defaults', async () => {
+  // @ts-ignore Node's strip-types runner loads the explicit TypeScript extension.
+  const { subgroupOf, subgroupsIn } = await import('../lib/guest-import.ts');
+  assert.equal(subgroupOf('Lewis'), 'Lewis');
+  assert.equal(subgroupOf(' door '), '');
+  assert.equal(subgroupOf('PDA'), '');
+  assert.equal(subgroupOf(null), '');
+  assert.deepEqual(subgroupsIn(['Lewis', 'Door', 'maria', 'Lewis', 'PDA', '']), ['Lewis', 'maria']);
+});

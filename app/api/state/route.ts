@@ -14,7 +14,7 @@ export async function POST(request: Request) { const session = await getSession(
       const name = guest.name.trim(); const guestType = guest.type.trim();
       if (!name || !guestType) continue;
       const normalizedName = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      uniqueRows.set(`${normalizedName}\u0000${guestType.toLowerCase()}`, { name, normalized_name: normalizedName, guest_type: guestType, host: guest.host || 'PDA', note: guest.note || null, allocation: Math.max(1, Math.min(50, Number(guest.allocation) || 1)), created_at: now, updated_at: now });
+      uniqueRows.set(`${normalizedName}\u0000${guestType.toLowerCase()}`, { name, normalized_name: normalizedName, guest_type: guestType, host: (guest.host || 'PDA').trim().slice(0, 60) || 'PDA', note: guest.note || null, allocation: Math.max(1, Math.min(50, Number(guest.allocation) || 1)), created_at: now, updated_at: now });
     }
     const rows = Array.from(uniqueRows.values());
     if (!rows.length) return json({ error: 'No valid guest names were found' }, 400);
@@ -22,7 +22,7 @@ export async function POST(request: Request) { const session = await getSession(
     if (body.replace) {
       queries.push(db.prepare('DELETE FROM guests'));
     } else {
-      queries.push(db.prepare(`UPDATE guests AS guest SET name = imported.name, guest_type = imported.guest_type, host = imported.host, note = imported.note, allocation = GREATEST(guest.checked_in, COALESCE(jsonb_array_length(guest.door_people), 0), imported.allocation), door_version = guest.door_version + 1, updated_at = imported.updated_at FROM jsonb_to_recordset(?::jsonb) AS imported(name TEXT, normalized_name TEXT, guest_type TEXT, host TEXT, note TEXT, allocation INTEGER, created_at TEXT, updated_at TEXT) WHERE guest.normalized_name = imported.normalized_name AND LOWER(TRIM(guest.guest_type)) = LOWER(TRIM(imported.guest_type))`).bind(rowsJson));
+      queries.push(db.prepare(`UPDATE guests AS guest SET name = imported.name, guest_type = imported.guest_type, host = CASE WHEN LOWER(imported.host) IN ('pda', 'door') THEN guest.host ELSE imported.host END, note = imported.note, allocation = GREATEST(guest.checked_in, COALESCE(jsonb_array_length(guest.door_people), 0), imported.allocation), door_version = guest.door_version + 1, updated_at = imported.updated_at FROM jsonb_to_recordset(?::jsonb) AS imported(name TEXT, normalized_name TEXT, guest_type TEXT, host TEXT, note TEXT, allocation INTEGER, created_at TEXT, updated_at TEXT) WHERE guest.normalized_name = imported.normalized_name AND LOWER(TRIM(guest.guest_type)) = LOWER(TRIM(imported.guest_type))`).bind(rowsJson));
     }
     queries.push(db.prepare(`INSERT INTO guests (name, normalized_name, guest_type, host, note, allocation, checked_in, created_at, updated_at) SELECT imported.name, imported.normalized_name, imported.guest_type, imported.host, imported.note, imported.allocation, 0, imported.created_at, imported.updated_at FROM jsonb_to_recordset(?::jsonb) AS imported(name TEXT, normalized_name TEXT, guest_type TEXT, host TEXT, note TEXT, allocation INTEGER, created_at TEXT, updated_at TEXT) WHERE NOT EXISTS (SELECT 1 FROM guests WHERE guests.normalized_name = imported.normalized_name AND LOWER(TRIM(guests.guest_type)) = LOWER(TRIM(imported.guest_type)))`).bind(rowsJson));
     queries.push(db.prepare('INSERT INTO activity (action, detail, role_key, created_at) VALUES (?, ?, ?, ?)').bind(body.replace ? 'replace-list' : 'update-list', `${rows.length} guests`, session.role, now));
