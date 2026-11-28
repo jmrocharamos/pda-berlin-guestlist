@@ -7,6 +7,7 @@ import { normalizeProfileLinks } from '../../../lib/ban-links';
 export async function POST(request: Request) {
   const session = await getSession(request);
   if (!session) return json({ error: 'Please sign in again.' }, 401);
+  if (!session.permissions.includes('check')) return json({ error: 'Your role is view only.' }, 403);
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) return json({ error: 'Not allowed' }, 403);
   const raw = await request.text();

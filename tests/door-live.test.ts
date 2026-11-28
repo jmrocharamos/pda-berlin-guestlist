@@ -13,12 +13,16 @@ test('legacy guests preserve admission totals and imported notes', () => {
   assert.equal(party.note, 'Existing note');
   assert.equal(party.people[0].events[0].staff, 'Previous check-in');
 });
-test('all new roles can check and count with existing credential groups', () => {
+test('door roles can check and count; Garderobe and Club Manager are view only', () => {
   assert.equal(Object.hasOwn(staffRoles, 'bouncer'), false);
-  for (const role of Object.values(staffRoles)) {
-    assert.ok(role.permissions.includes('check'));
-    assert.ok(role.permissions.includes('counter'));
+  const viewOnly = ['garderobe', 'club-manager'];
+  for (const [key, role] of Object.entries(staffRoles) as [string, { permissions: readonly string[] }][]) {
+    assert.ok(role.permissions.includes('read'), key);
+    assert.equal(role.permissions.includes('check'), !viewOnly.includes(key), key);
+    assert.equal(role.permissions.includes('counter'), !viewOnly.includes(key), key);
   }
+  assert.deepEqual([...staffRoles.garderobe.permissions], ['read']);
+  assert.deepEqual([...staffRoles['club-manager'].permissions], ['read']);
   assert.equal(staffRoles.manager.credentialRole, 'admin');
   assert.equal(staffRoles.downstairs.credentialRole, 'bouncer');
   assert.equal(staffRoles.picker.credentialRole, 'bouncer');

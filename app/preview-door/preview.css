@@ -52,3 +52,6 @@
 .dp-remove-guest h3{margin:0 0 6px;font-size:15px}
 .dp-remove-guest .dp-full{display:flex;align-items:center;justify-content:center;gap:8px}
 .dp-remove-guest .dp-action-buttons button{display:inline-flex;align-items:center;gap:6px}
+/* View-only roles (Garderobe, Club Manager). */
+.dp-readonly-note{margin:14px 0;padding:12px 14px;border:1px dashed var(--line);border-radius:var(--radius);color:var(--muted);font-size:14px;line-height:1.45}
+.dp-view-only{color:var(--acid);font-weight:700}
