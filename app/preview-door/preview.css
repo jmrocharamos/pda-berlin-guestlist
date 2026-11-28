@@ -31,3 +31,17 @@
 .dp-subgroup{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--acid) 24%,transparent);color:var(--paper);font-size:12px;font-weight:600;letter-spacing:.01em;vertical-align:1px}
 .dp-subgroup-filters{margin-top:-8px}
 .dp-subgroup-filters button{font-size:12px;min-height:34px;padding:7px 12px}
+/* Banned directory: profile links and note editing. */
+.dp-ban-links{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.dp-ban-links a{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;color:var(--paper);text-decoration:none;font-size:13px;font-weight:600}
+.dp-ban-links a span{font-weight:400;opacity:.8}
+.dp-ban-links a:hover,.dp-ban-links a:focus-visible{border-color:var(--acid)}
+.dp-link-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.dp-link-row input,.dp-ban-notes textarea{flex:1;min-width:0;padding:13px;border:1px solid var(--line);border-radius:var(--radius);color:var(--paper);background:var(--ink);font-size:16px;line-height:1.5}
+.dp-link-row input::placeholder{color:var(--muted)}
+.dp-link-row input[aria-invalid="true"]{border-color:#e5484d}
+.dp-add-link{margin:0 0 14px;font-size:13px;min-height:36px;padding:7px 12px;background:transparent}
+.dp-note-actions{display:flex;gap:8px;margin-top:8px}
+.dp-note-actions button{display:inline-flex;align-items:center;gap:5px;font-size:12px;min-height:32px;padding:5px 10px;background:transparent}
+.dp-ban-notes textarea{width:100%;margin:4px 0 8px}
+.dp-note-deleted small{font-style:italic;opacity:.7}

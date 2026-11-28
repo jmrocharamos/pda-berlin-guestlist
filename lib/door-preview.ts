@@ -5,8 +5,9 @@ export type DoorAction = 'check' | 'refuse' | 'reverse' | 'note';
 export type DoorEvent = { id: string; personId: string; action: DoorAction; role: DoorRole; staff: string; note: string; at: string; undoneBy?: { staff: string; role: DoorRole; at: string } };
 export type Person = { id: string; label: string; events: DoorEvent[] };
 export type Party = { id: string; name: string; group: string; host: string; note?: string; people: Person[] };
-export type BanNote = { text: string; staff: string; role: DoorRole; at: string };
-export type BanRecord = { id: string; name: string; photos: string[]; notes: BanNote[]; staff: string; role: DoorRole; at: string; version?: number; archived?: boolean; archiveHistory?: { action: 'archive' | 'restore'; staff: string; role: DoorRole; at: string }[] };
+export type BanActor = { staff: string; role: DoorRole; at: string };
+export type BanNote = { text: string; staff: string; role: DoorRole; at: string; edited?: BanActor; deleted?: BanActor };
+export type BanRecord = { id: string; name: string; photos: string[]; links?: string[]; notes: BanNote[]; staff: string; role: DoorRole; at: string; version?: number; archived?: boolean; archiveHistory?: { action: 'archive' | 'restore'; staff: string; role: DoorRole; at: string }[] };
 
 export function personState(person: Person) {
   let status: 'waiting' | 'inside' | 'refused' = 'waiting';

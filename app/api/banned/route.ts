@@ -2,6 +2,7 @@ import { ensureDatabase, getSession, json } from '../../../db/runtime';
 import { staffRoles } from '../../../lib/staff-roles';
 import { canArchiveBan, canDeleteBan, changeBanArchive } from '../../../lib/ban-archive';
 import type { BanRecord, DoorRole } from '../../../lib/door-preview';
+import { normalizeProfileLinks } from '../../../lib/ban-links';
 
 export async function POST(request: Request) {
   const session = await getSession(request);
@@ -31,10 +32,31 @@ export async function POST(request: Request) {
     if (!saved) return json({ error: 'This record changed. Close it and reopen before continuing.' }, 409);
     return json({ ok: true });
   }
+  if (body.action === 'edit-note' || body.action === 'delete-note') {
+    // Only Admin and Manager may change or remove notes; every change is recorded on the note.
+    if (!canArchiveBan(session.role)) return json({ error: 'Only Admin and Manager can edit or delete notes.' }, 403);
+    if (typeof body.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.id) || !Number.isSafeInteger(body.version) || body.version < 0 || !Number.isSafeInteger(body.noteIndex) || body.noteIndex < 0) return json({ error: 'Invalid note' }, 400);
+    const text = typeof body.text === 'string' ? body.text.trim() : '';
+    if (body.action === 'edit-note' && (!text || text.length > 2000)) return json({ error: 'Enter a note of up to 2,000 characters.' }, 400);
+    const db = await ensureDatabase();
+    const existing = await db.prepare('SELECT record, version FROM door_bans WHERE id = ?').bind(body.id).first<{ record: BanRecord; version: number }>();
+    if (!existing) return json({ error: 'Record no longer exists.' }, 404);
+    if (existing.record.archived) return json({ error: 'This record is archived. Restore it before changing notes.' }, 409);
+    if (body.version !== existing.version) return json({ error: 'Someone updated this record. Close it and reopen before continuing.' }, 409);
+    const note = existing.record.notes[body.noteIndex];
+    if (!note || note.deleted) return json({ error: 'This note no longer exists.' }, 404);
+    const actor = { staff: session.staff, role: staffRoles[session.role].label as DoorRole, at: new Date().toISOString() };
+    const notes = existing.record.notes.map((item, index) => index !== body.noteIndex ? item : body.action === 'edit-note' ? { ...item, text, edited: actor } : { text: '', staff: item.staff, role: item.role, at: item.at, deleted: actor });
+    const saved = await db.prepare('UPDATE door_bans SET record = ?::jsonb, version = version + 1 WHERE id = ? AND version = ? RETURNING id').bind(JSON.stringify({ ...existing.record, notes }), body.id, existing.version).first();
+    if (!saved) return json({ error: 'This record changed. Close it and reopen before continuing.' }, 409);
+    return json({ ok: true });
+  }
   if (body.action !== undefined) return json({ error: 'Invalid action' }, 400);
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const note = typeof body.note === 'string' ? body.note.trim() : '';
   const id = body.id || body.requestId;
+  const links = body.links === undefined ? undefined : normalizeProfileLinks(body.links);
+  if (links === null) return json({ error: 'Check the links: up to 3 web addresses or @instagram handles.' }, 400);
   if (!name || name.length > 150 || note.length > 2000 || typeof id !== 'string' || !/^[a-f0-9-]{36}$/i.test(id) || !Array.isArray(body.photos) || body.photos.length > 4) return json({ error: 'Check the name, note and photos.' }, 400);
   const db = await ensureDatabase();
   const existing = await db.prepare('SELECT record, version FROM door_bans WHERE id = ?').bind(id).first<{ record: BanRecord; version: number }>();
@@ -56,7 +78,7 @@ export async function POST(request: Request) {
     photos.push(`/api/banned/photo?id=${photoId}`);
   }
   const at = new Date().toISOString(), role = staffRoles[session.role].label as DoorRole;
-  const record: BanRecord = { ...(existing?.record || { id, staff: session.staff, role, at, notes: [] }), name, photos, notes: [...(existing?.record.notes || []), ...(note ? [{ text: note, staff: session.staff, role, at }] : [])] };
+  const record: BanRecord = { ...(existing?.record || { id, staff: session.staff, role, at, notes: [] }), name, photos, links: links ?? existing?.record.links ?? [], notes: [...(existing?.record.notes || []), ...(note ? [{ text: note, staff: session.staff, role, at }] : [])] };
   const saved = await db.prepare(`WITH saved AS (
     INSERT INTO door_bans(id, record, version) VALUES (?, ?::jsonb, 0)
     ON CONFLICT (id) DO UPDATE SET record = EXCLUDED.record, version = door_bans.version + 1
