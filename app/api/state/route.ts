@@ -1,7 +1,7 @@
 import { ensureDatabase, getSession, json } from '../../../db/runtime';
 type GuestInput = { name: string; type: string; host?: string; note?: string; allocation?: number };
 export async function GET(request: Request) { const session = await getSession(request); if (!session) return json({ error: 'Sign in required' }, 401); const db = await ensureDatabase(); const [event, guests, activity] = await Promise.all([db.prepare('SELECT * FROM event_state WHERE id = 1').first(), db.prepare('SELECT id, name, guest_type AS type, host, note, allocation, checked_in AS checked FROM guests ORDER BY id DESC').all(), db.prepare('SELECT action, detail, role_key AS role, created_at AS createdAt FROM activity ORDER BY id DESC LIMIT 12').all()]); return json({ event, guests: guests.results, activity: activity.results, session }); }
-export async function POST(request: Request) { const session = await getSession(request); if (!session) return json({ error: 'Sign in required' }, 401); const body = await request.json() as { action?: string; id?: number; amount?: number; direction?: 'in' | 'out'; guests?: GuestInput[]; replace?: boolean; capacity?: number; type?: string }; const db = await ensureDatabase(); const now = new Date().toISOString();
+export async function POST(request: Request) { const session = await getSession(request); if (!session) return json({ error: 'Sign in required' }, 401); const body = await request.json() as { action?: string; id?: number; amount?: number; direction?: 'in' | 'out'; guests?: GuestInput[]; replace?: boolean; capacity?: number; type?: string; newName?: string }; const db = await ensureDatabase(); const now = new Date().toISOString();
   if (body.action === 'check') return json({ error: 'Please refresh the app to use the new check-in buttons.' }, 409);
   if (body.action === 'counter') { if (!session.permissions.includes('counter')) return json({ error: 'Not allowed' }, 403); const direction = body.direction === 'out' ? 'out' : 'in'; const statement = direction === 'in' ? 'UPDATE event_state SET inside = inside + 1, normal_entries = normal_entries + 1, updated_at = ? WHERE id = 1' : 'UPDATE event_state SET inside = MAX(0, inside - 1), out_count = out_count + 1, updated_at = ? WHERE id = 1'; await db.batch([db.prepare(statement).bind(now), db.prepare('INSERT INTO activity (action, detail, role_key, created_at) VALUES (?, ?, ?, ?)').bind('counter', direction, session.role, now)]); return json({ event: await db.prepare('SELECT * FROM event_state WHERE id = 1').first() }); }
   if (body.action === 'import') {
@@ -38,6 +38,21 @@ export async function POST(request: Request) { const session = await getSession(
     const normalizedName = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     await db.batch([db.prepare('INSERT INTO guests (name, normalized_name, guest_type, host, note, allocation, checked_in, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)').bind(name, normalizedName, guestType, guest.host || 'Door', guest.note || null, Math.max(1, Math.min(50, Number(guest.allocation) || 1)), now, now), db.prepare('INSERT INTO activity (action, detail, role_key, created_at) VALUES (?, ?, ?, ?)').bind('add-guest', `${name} · ${guestType}`, session.role, now)]);
     return json({ added: name, type: guestType });
+  }
+  if (body.action === 'rename-list') {
+    if (session.role !== 'admin') return json({ error: 'Admin access required' }, 403);
+    const from = String(body.type ?? '').trim(); const to = String(body.newName ?? '').trim().replace(/\s+/g, ' ');
+    if (!from) return json({ error: 'Choose a list to rename' }, 400);
+    if (!to || to.length > 60) return json({ error: 'Enter a list name of up to 60 characters.' }, 400);
+    if (to === from) return json({ renamed: to });
+    // Refuse to merge into another existing list; a change of capitals only is allowed.
+    const clash = await db.prepare('SELECT 1 AS found FROM guests WHERE LOWER(TRIM(guest_type)) = LOWER(?) AND LOWER(TRIM(guest_type)) <> LOWER(TRIM(?)) LIMIT 1').bind(to, from).first();
+    if (clash) return json({ error: `A list called “${to}” already exists. Choose another name.` }, 409);
+    const now2 = new Date().toISOString();
+    const changed = await db.prepare('UPDATE guests SET guest_type = ?, door_version = door_version + 1, updated_at = ? WHERE guest_type = ? RETURNING id').bind(to, now2, from).all();
+    if (!changed.results.length) return json({ error: 'That list no longer exists. Refresh and try again.' }, 404);
+    await db.prepare('INSERT INTO activity (action, detail, role_key, created_at) VALUES (?, ?, ?, ?)').bind('rename-list', `${from} → ${to}`, session.role, now2).run();
+    return json({ renamed: to });
   }
   if (['capacity', 'delete-list', 'delete-all', 'reset-event'].includes(body.action ?? '')) {
     if (session.role !== 'admin') return json({ error: 'Admin access required' }, 403);

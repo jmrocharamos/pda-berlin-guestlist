@@ -95,3 +95,15 @@ button:disabled { opacity:.4; cursor:not-allowed; }
 .offline-banner strong { font-size:16px; letter-spacing:.02em; }
 .app-shell.is-offline { padding-top:72px; }
 .is-offline .dp-guest-list button, .is-offline .dp-sheet .dp-primary, .is-offline .dp-sheet .dp-danger, .is-offline .dp-note-button, .is-offline .counter-actions button { opacity:.4; cursor:not-allowed; }
+/* Rename a guest list (Settings, Admin only). */
+.list-settings>div { gap:6px; }
+.list-settings>div>span { margin-right:auto; }
+.list-settings>div.list-rename { display:grid; gap:8px; justify-content:stretch; }
+.list-rename label { display:grid; gap:6px; font-size:12px; }
+.list-rename input { width:100%; padding:10px 12px; background:#0d0e0d; border:1px solid var(--line, #44453e); color:var(--paper, #eeeae2); font-size:16px; }
+.list-rename-actions { display:flex; gap:8px; }
+.list-rename-actions .gate-submit { flex:1; margin:0; }
+.form-warning { margin:0; padding:8px 10px; border-left:3px solid #f5a524; background:#f5a52414; font-size:12px; line-height:1.45; }
+.list-settings .list-rename button { width:auto; height:auto; min-height:44px; padding:10px 14px; display:block; }
+.list-settings .list-rename-actions button:not(.gate-submit) { background:transparent; border:1px solid var(--line, #44453e); color:var(--paper, #eeeae2); }
+.list-settings button[aria-label^="Rename"] { border-color:var(--line, #44453e); color:var(--paper, #eeeae2); background:transparent; }

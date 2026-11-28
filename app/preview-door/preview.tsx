@@ -34,7 +34,7 @@ export default function DoorPreview({ live }: { live?: { session: LiveSession; t
   const [staffDraft, setStaffDraft] = useState(staff);
   const [roleDraft, setRoleDraft] = useState<DoorRole>(role);
   const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('All');
+  const [chosenGroup, setGroup] = useState('All');
   const [subgroup, setSubgroup] = useState('All');
   const [selected, setSelected] = useState<{ partyId: string; personId: string } | null>(null);
   const [note, setNote] = useState('');
@@ -131,6 +131,8 @@ export default function DoorPreview({ live }: { live?: { session: LiveSession; t
   const refused = people.filter((item) => personState(item).status === 'refused').length;
   const checks = people.reduce((count, item) => count + personState(item).checks.length, 0);
   const activeBan = bans.find((item) => item.id === banForm);
+  // Fall back to all groups if the chosen list was renamed or deleted.
+  const group = chosenGroup === 'All' || parties.some((party) => party.group === chosenGroup) ? chosenGroup : 'All';
   const visibleParties = sortPartiesAlphabetically(parties.filter((party) => (group === 'All' || party.group === group) && (group === 'All' || subgroup === 'All' || subgroupOf(party.host) === (subgroup === NO_SUBGROUP ? '' : subgroup)) && `${party.name} ${party.group} ${party.host} ${party.note || ''}`.toLowerCase().includes(query.toLowerCase())));
   const visibleBans = bans.filter((entry) => Boolean(entry.archived) === (canManageBans && showArchived) && `${entry.name} ${entry.notes.map((item) => item.text).join(' ')}`.toLowerCase().includes(query.toLowerCase()));
 
