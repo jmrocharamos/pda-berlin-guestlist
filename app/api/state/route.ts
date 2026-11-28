@@ -39,6 +39,15 @@ export async function POST(request: Request) { const session = await getSession(
     await db.batch([db.prepare('INSERT INTO guests (name, normalized_name, guest_type, host, note, allocation, checked_in, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)').bind(name, normalizedName, guestType, guest.host || 'Door', guest.note || null, Math.max(1, Math.min(50, Number(guest.allocation) || 1)), now, now), db.prepare('INSERT INTO activity (action, detail, role_key, created_at) VALUES (?, ?, ?, ?)').bind('add-guest', `${name} · ${guestType}`, session.role, now)]);
     return json({ added: name, type: guestType });
   }
+  if (body.action === 'delete-guest') {
+    // Admin and Manager (who can add guests) may also remove a single guest.
+    if (!session.permissions.includes('import')) return json({ error: 'Only Admin and Manager can remove guests.' }, 403);
+    if (!Number.isSafeInteger(body.id) || Number(body.id) < 1) return json({ error: 'Choose a guest to remove' }, 400);
+    const removed = await db.prepare('DELETE FROM guests WHERE id = ? RETURNING name, guest_type').bind(body.id).first<{ name: string; guest_type: string }>();
+    if (!removed) return json({ error: 'This guest is no longer on the list.' }, 404);
+    await db.prepare('INSERT INTO activity (action, detail, role_key, created_at) VALUES (?, ?, ?, ?)').bind('delete-guest', `${removed.name} · ${removed.guest_type} · ${session.staff}`, session.role, now).run();
+    return json({ removed: removed.name });
+  }
   if (body.action === 'rename-list') {
     if (session.role !== 'admin') return json({ error: 'Admin access required' }, 403);
     const from = String(body.type ?? '').trim(); const to = String(body.newName ?? '').trim().replace(/\s+/g, ' ');
