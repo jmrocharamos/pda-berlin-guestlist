@@ -45,3 +45,5 @@
 .dp-note-actions button{display:inline-flex;align-items:center;gap:5px;font-size:12px;min-height:32px;padding:5px 10px;background:transparent}
 .dp-ban-notes textarea{width:100%;margin:4px 0 8px}
 .dp-note-deleted small{font-style:italic;opacity:.7}
+/* People count (including +1s) on list and subgroup chips. */
+.dp-chip-count{display:inline-block;margin-left:7px;padding:0 7px;border-radius:999px;background:color-mix(in srgb,currentColor 16%,transparent);font-size:11px;font-weight:700;line-height:18px}

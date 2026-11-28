@@ -17,6 +17,16 @@ export function subgroupsIn(hosts: Array<string | null | undefined>) {
   return Array.from(new Set(hosts.map(subgroupOf).filter(Boolean))).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 }
 
+// Total people on a list: each name plus their +1s.
+export function peopleCount(guests: Array<{ allocation: number }>) {
+  return guests.reduce((sum, guest) => sum + Math.max(1, Number(guest.allocation) || 1), 0);
+}
+
+export function countLabel(people: number, names: number) {
+  const peopleText = `${people} ${people === 1 ? 'person' : 'people'}`;
+  return people === names ? peopleText : `${peopleText} · ${names} ${names === 1 ? 'name' : 'names'}`;
+}
+
 export function allocationFor(name: string) {
   const match = name.match(/\+\s*(\d+)/);
   return 1 + (match ? Number(match[1]) : 0);

@@ -32,3 +32,13 @@ test('subgroups come from the host, ignoring the PDA and Door defaults', async (
   assert.equal(subgroupOf(null), '');
   assert.deepEqual(subgroupsIn(['Lewis', 'Door', 'maria', 'Lewis', 'PDA', '']), ['Lewis', 'maria']);
 });
+
+test('list totals count every +1 as a person', async () => {
+  // @ts-ignore Node's strip-types runner loads the explicit TypeScript extension.
+  const { countLabel, peopleCount } = await import('../lib/guest-import.ts');
+  assert.equal(peopleCount([{ allocation: 1 }, { allocation: 2 }, { allocation: 4 }]), 7);
+  assert.equal(peopleCount([{ allocation: 0 }]), 1);
+  assert.equal(countLabel(7, 3), '7 people · 3 names');
+  assert.equal(countLabel(2, 2), '2 people');
+  assert.equal(countLabel(1, 1), '1 person');
+});
